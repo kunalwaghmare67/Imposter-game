@@ -433,7 +433,7 @@ function revealRole(){
         <div class="text-center">
           <span class="badge badge-d mb-sm">🔪 Imposter</span>
           <p class="body mt-sm mb-xs">You don't know the word!</p>
-          <div class="badge-cat mt-sm mb-xs">${word.cat}</div>
+          <p class="body mt-sm mb-xs">Your hint:</p>
           <p style="font-family:var(--f1);font-size:1.5rem;font-weight:700;color:var(--danger);margin:10px 0">"${word.clue}"</p>
           <p class="caption" style="color:var(--danger)">Bluff your way through!</p>
         </div>
@@ -446,7 +446,6 @@ function revealRole(){
           <span class="badge badge-s mb-sm">✅ Civilian</span>
           <p class="body mt-sm">The secret word is</p>
           <p class="secret-word" style="color:var(--ok)">${word.word}</p>
-          <div class="badge-cat mt-xs">${word.cat}</div>
           <p class="caption mt-md" style="color:var(--ok)">Find the Imposter — be subtle!</p>
         </div>
       </div>
