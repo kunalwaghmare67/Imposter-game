@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>IMPOSTER — The Word Game</title>
+<meta name="description" content="A social deduction word game for 3-8 players. Find the imposter among your friends!">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#07060e;--bg2:#0d0b18;
+  --card:rgba(18,16,32,.65);
+  --glass:rgba(255,255,255,.03);
+  --border:rgba(255,255,255,.06);--border-h:rgba(255,255,255,.12);
+  --a1:#8b5cf6;--a2:#a78bfa;--a3:#c4b5fd;
+  --ag:rgba(139,92,246,.25);
+  --danger:#f43f5e;--ds:rgba(244,63,94,.12);--dg:rgba(244,63,94,.3);
+  --ok:#34d399;--os:rgba(52,211,153,.1);
+  --warn:#fbbf24;
+  --t1:#f1f0f5;--t2:#9a95b0;--t3:#5e5878;
+  --r-sm:10px;--r-md:14px;--r-lg:20px;--r-full:9999px;
+  --ease:cubic-bezier(.16,1,.3,1);
+  --spring:cubic-bezier(.34,1.56,.64,1);
+  --f1:'Sora',sans-serif;--f2:'DM Sans',sans-serif;
+}
+html{font-size:16px;-webkit-tap-highlight-color:transparent}
+body{font-family:var(--f2);background:var(--bg);color:var(--t1);min-height:100dvh;display:flex;align-items:center;justify-content:center;overflow-x:hidden}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-thumb{background:rgba(139,92,246,.3);border-radius:99px}
+
+.ambient{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.ambient-orb{position:absolute;border-radius:50%;filter:blur(100px);opacity:.12;animation:orbF 20s ease-in-out infinite alternate}
+.ambient-orb:nth-child(1){width:400px;height:400px;background:#8b5cf6;top:-10%;left:-10%}
+.ambient-orb:nth-child(2){width:350px;height:350px;background:#ec4899;bottom:-10%;right:-10%;animation-delay:-7s}
+.ambient-orb:nth-child(3){width:250px;height:250px;background:#3b82f6;top:50%;left:50%;transform:translate(-50%,-50%);animation-delay:-14s}
+@keyframes orbF{0%{transform:translate(0,0) scale(1)}50%{transform:translate(20px,-30px) scale(1.08)}100%{transform:translate(-10px,15px) scale(.96)}}
+
+.grain{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.025;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+.app{position:relative;z-index:2;width:100%;max-width:440px;padding:16px;min-height:100dvh;display:flex;align-items:center;justify-content:center}
+
+.screen{display:none;width:100%;animation:sIn 450ms var(--ease) both}
+.screen.active{display:flex;flex-direction:column;align-items:center}
+@keyframes sIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+
+.logo{font-family:var(--f1);font-size:clamp(2.2rem,8vw,3rem);font-weight:800;letter-spacing:-2px;background:linear-gradient(135deg,var(--a1),#ec4899,var(--a2));background-size:200% 200%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:gs 8s ease infinite}
+@keyframes gs{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.logo-sub{font-family:var(--f1);font-size:.75rem;font-weight:400;color:var(--t3);letter-spacing:4px;text-transform:uppercase;margin-top:4px}
+
+.heading{font-family:var(--f1);font-size:clamp(1.2rem,5vw,1.5rem);font-weight:700;letter-spacing:-.5px}
+.heading-sm{font-family:var(--f1);font-size:1.05rem;font-weight:600}
+.body{font-size:.9rem;color:var(--t2);line-height:1.5}
+.caption{font-size:.78rem;color:var(--t3)}
+
+.card{width:100%;background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);padding:22px 18px;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);transition:all 250ms var(--ease);position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.03),transparent 50%);pointer-events:none}
+.card-imp{border-color:rgba(244,63,94,.15);background:linear-gradient(145deg,rgba(30,8,18,.7),rgba(18,16,32,.65));box-shadow:0 0 50px rgba(244,63,94,.08);animation:cg 3s ease-in-out infinite}
+.card-civ{border-color:rgba(52,211,153,.12);background:linear-gradient(145deg,rgba(8,30,20,.7),rgba(18,16,32,.65))}
+@keyframes cg{0%,100%{box-shadow:0 0 30px rgba(244,63,94,.06)}50%{box-shadow:0 0 60px rgba(244,63,94,.15)}}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 28px;border:none;border-radius:var(--r-md);font-family:var(--f1);font-size:.9rem;font-weight:600;cursor:pointer;transition:all 180ms var(--ease);position:relative;overflow:hidden;letter-spacing:-.2px;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.btn:active{transform:scale(.97)}
+.btn:focus-visible{outline:2px solid var(--a2);outline-offset:3px}
+.btn-p{background:linear-gradient(135deg,var(--a1),#7c3aed);color:#fff;box-shadow:0 4px 24px var(--ag)}
+.btn-p:hover{transform:translateY(-1px);box-shadow:0 8px 36px var(--ag)}
+.btn-d{background:linear-gradient(135deg,#e11d48,var(--danger));color:#fff;box-shadow:0 4px 20px var(--ds)}
+.btn-s{background:linear-gradient(135deg,#059669,var(--ok));color:#fff}
+.btn-g{background:var(--glass);color:var(--t2);border:1px solid var(--border)}
+.btn-g:hover{background:rgba(255,255,255,.06);color:var(--t1)}
+.btn-block{width:100%}
+
+.input{width:100%;padding:12px 16px;background:rgba(255,255,255,.04);border:1.5px solid var(--border);border-radius:var(--r-md);color:var(--t1);font-family:var(--f2);font-size:.9rem;transition:all 180ms var(--ease);outline:none}
+.input::placeholder{color:var(--t3)}
+.input:focus{border-color:var(--a2);background:rgba(139,92,246,.04);box-shadow:0 0 0 3px rgba(139,92,246,.08)}
+
+.input-group{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.input-num{width:30px;height:30px;border-radius:8px;flex-shrink:0;background:linear-gradient(135deg,var(--a1),#7c3aed);display:flex;align-items:center;justify-content:center;font-family:var(--f1);font-weight:700;font-size:.75rem;color:#fff}
+
+.count-grid{display:flex;gap:8px;justify-content:center;margin:16px 0;flex-wrap:wrap}
+.count-btn{width:50px;height:50px;border-radius:var(--r-md);border:2px solid var(--border);background:var(--glass);color:var(--t2);font-family:var(--f1);font-size:1.2rem;font-weight:700;cursor:pointer;transition:all 200ms var(--ease);display:flex;align-items:center;justify-content:center;touch-action:manipulation}
+.count-btn:hover{border-color:var(--a2);color:var(--a2)}
+.count-btn.active{border-color:var(--a1);color:#fff;background:linear-gradient(135deg,var(--a1),#7c3aed);box-shadow:0 0 20px var(--ag);transform:scale(1.08)}
+
+.badge{display:inline-flex;align-items:center;gap:5px;padding:5px 14px;border-radius:var(--r-full);font-family:var(--f1);font-weight:600;font-size:.7rem;letter-spacing:.5px;text-transform:uppercase}
+.badge-d{background:var(--ds);color:var(--danger)}
+.badge-s{background:var(--os);color:var(--ok)}
+.badge-cat{background:rgba(139,92,246,.08);color:var(--a3);padding:3px 10px;font-size:.65rem;font-family:var(--f1);font-weight:500;letter-spacing:.5px;border-radius:var(--r-full)}
+
+.reveal-orb{width:130px;height:130px;border-radius:50%;border:none;background:linear-gradient(135deg,var(--a1),#7c3aed,#6d28d9);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;color:#fff;font-family:var(--f1);font-weight:700;font-size:.85rem;gap:2px;box-shadow:0 0 50px var(--ag),inset 0 1px 0 rgba(255,255,255,.15);animation:op 2.5s ease-in-out infinite;transition:all 180ms var(--ease);position:relative;touch-action:manipulation}
+.reveal-orb::before{content:'';position:absolute;inset:3px;border-radius:50%;border:1px solid rgba(255,255,255,.08)}
+.reveal-orb:active{transform:scale(.95)}
+.reveal-orb .oi{font-size:2rem;line-height:1}
+@keyframes op{0%,100%{box-shadow:0 0 30px var(--ag)}50%{box-shadow:0 0 60px var(--ag),0 0 90px rgba(139,92,246,.08)}}
+
+.secret-word{font-family:var(--f1);font-size:clamp(1.8rem,7vw,2.4rem);font-weight:800;letter-spacing:-1px;margin:6px 0}
+
+.chip-grid{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}
+.chip{padding:10px 18px;border-radius:var(--r-full);background:var(--glass);border:1.5px solid var(--border);font-family:var(--f1);font-size:.85rem;font-weight:500;cursor:pointer;transition:all 180ms var(--ease);-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.chip:active{transform:scale(.96)}
+.chip.sel{border-color:var(--a1);background:rgba(139,92,246,.12);color:var(--a2);box-shadow:0 0 16px rgba(139,92,246,.1);transform:scale(1.03)}
+
+/* Timer */
+.timer-wrap{margin:20px 0;width:100%;text-align:center}
+.timer-ring{position:relative;width:180px;height:180px;margin:0 auto}
+.timer-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.timer-ring circle{fill:none;stroke-width:6;stroke-linecap:round}
+.timer-ring .bg{stroke:rgba(255,255,255,.06)}
+.timer-ring .fg{stroke:var(--a1);transition:stroke-dashoffset 1s linear,stroke .3s}
+.timer-ring .fg.warn{stroke:var(--warn)}
+.timer-ring .fg.danger{stroke:var(--danger)}
+.timer-text{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.timer-display{font-family:var(--f1);font-size:clamp(2.2rem,9vw,3rem);font-weight:800;letter-spacing:-1px;transition:color .3s}
+.timer-display.warn{color:var(--warn)}
+.timer-display.danger{color:var(--danger);animation:tp .4s ease-in-out infinite alternate}
+@keyframes tp{from{opacity:1}to{opacity:.5}}
+.timer-label{font-size:.7rem;color:var(--t3);margin-top:2px;text-transform:uppercase;letter-spacing:1px}
+.timer-controls{display:flex;gap:8px;justify-content:center;margin-top:14px}
+.timer-ctrl{padding:9px 18px;border-radius:var(--r-md);border:1px solid var(--border);background:var(--glass);color:var(--t2);font-family:var(--f1);font-size:.75rem;font-weight:600;cursor:pointer;transition:all 180ms var(--ease);touch-action:manipulation}
+.timer-ctrl:hover{border-color:var(--a2);color:var(--a2)}
+.timer-ctrl:active{transform:scale(.96)}
+
+/* Player pills in discuss */
+.player-pills{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}
+.pill{padding:8px 16px;border-radius:var(--r-full);background:rgba(139,92,246,.06);border:1px solid rgba(139,92,246,.12);font-family:var(--f1);font-size:.8rem;font-weight:500;color:var(--a2)}
+
+.result-row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.result-row:last-child{border:none}
+.result-name{font-weight:500;font-size:.9rem}
+.result-votes{font-family:var(--f1);font-weight:700;font-size:.75rem;padding:4px 12px;border-radius:var(--r-full);background:var(--ds);color:var(--danger)}
+
+.emoji-hero{font-size:3.5rem;margin:10px 0;animation:ep 500ms var(--spring) both}
+@keyframes ep{from{transform:scale(0) rotate(-20deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+
+.device-icon{width:80px;height:80px;border-radius:var(--r-lg);background:linear-gradient(135deg,var(--a1),#6d28d9);display:flex;align-items:center;justify-content:center;font-size:2.4rem;box-shadow:0 0 40px var(--ag);margin-bottom:16px}
+
+.voter-tag{display:inline-flex;align-items:center;gap:5px;padding:7px 16px;border-radius:var(--r-full);background:rgba(139,92,246,.06);border:1px solid rgba(139,92,246,.15);font-family:var(--f1);font-size:.8rem;font-weight:500;color:var(--a2);margin-top:10px}
+
+.cat-label{font-family:var(--f1);font-size:.65rem;font-weight:500;color:var(--t3);letter-spacing:1px;text-transform:uppercase;margin-bottom:2px}
+
+.stagger>*{animation:stIn 350ms var(--ease) both}
+.stagger>*:nth-child(1){animation-delay:40ms}.stagger>*:nth-child(2){animation-delay:80ms}.stagger>*:nth-child(3){animation-delay:120ms}.stagger>*:nth-child(4){animation-delay:160ms}.stagger>*:nth-child(5){animation-delay:200ms}.stagger>*:nth-child(6){animation-delay:240ms}.stagger>*:nth-child(7){animation-delay:280ms}.stagger>*:nth-child(8){animation-delay:320ms}
+@keyframes stIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+.mt-xs{margin-top:6px}.mt-sm{margin-top:10px}.mt-md{margin-top:18px}.mt-lg{margin-top:28px}
+.mb-xs{margin-bottom:6px}.mb-sm{margin-bottom:10px}.mb-md{margin-bottom:18px}.mb-lg{margin-bottom:28px}
+.w-full{width:100%}.text-center{text-align:center}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);padding:12px 24px;border-radius:var(--r-md);background:rgba(18,16,32,.92);border:1px solid var(--border);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);font-family:var(--f1);font-size:.85rem;font-weight:500;color:var(--t1);z-index:100;box-shadow:0 16px 48px rgba(0,0,0,.5);transition:transform 350ms var(--spring);white-space:nowrap}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+@media(max-width:380px){
+  .app{padding:12px}
+  .card{padding:18px 14px}
+  .btn{padding:12px 22px;font-size:.85rem}
+  .count-btn{width:44px;height:44px;font-size:1rem}
+  .chip{padding:9px 14px;font-size:.8rem}
+  .timer-ring{width:150px;height:150px}
+}
+</style>
+</head>
+<body>
+<div class="ambient"><div class="ambient-orb"></div><div class="ambient-orb"></div><div class="ambient-orb"></div></div>
+<div class="grain"></div>
+<div class="app">
+
+  <!-- SETUP -->
+  <div class="screen active" id="setupScreen">
+    <div class="text-center mb-lg">
+      <div class="logo">IMPOSTER</div>
+      <div class="logo-sub">The Word Game</div>
+    </div>
+    <div class="card mb-md">
+      <p class="body text-center mb-sm">How many players?</p>
+      <div class="count-grid" id="countGrid"></div>
+    </div>
+    <div class="card mb-md" id="nameCard" style="display:none">
+      <p class="body text-center mb-sm">Enter names</p>
+      <div id="playerInputs" class="stagger"></div>
+    </div>
+    <button class="btn btn-p btn-block" id="startBtn" onclick="startGame()" style="display:none">Start Game</button>
+  </div>
+
+  <!-- PASS -->
+  <div class="screen" id="passScreen">
+    <div class="device-icon">📱</div>
+    <h2 class="heading mb-xs">Pass to</h2>
+    <h2 class="heading" style="color:var(--a2)" id="passName"></h2>
+    <p class="body mt-sm mb-lg">Hand the device privately. No peeking!</p>
+    <button class="btn btn-p btn-block" onclick="showReveal()">I'm Ready</button>
+  </div>
+
+  <!-- REVEAL -->
+  <div class="screen" id="revealScreen">
+    <p class="heading-sm mb-lg" style="color:var(--t2)" id="revealName"></p>
+    <div id="revealArea" style="display:flex;flex-direction:column;align-items:center">
+      <button class="reveal-orb" onclick="revealRole()"><span class="oi">👁️</span>TAP</button>
+      <p class="caption mt-md">Tap to see your role</p>
+    </div>
+  </div>
+
+  <!-- DISCUSS (free talk + timer) -->
+  <div class="screen" id="discussScreen">
+    <p class="heading mb-xs text-center">🗣️ Discussion Time</p>
+    <p class="body text-center mb-sm">Everyone describes the word (or bluffs!)</p>
+
+    <div class="timer-wrap">
+      <div class="timer-ring">
+        <svg viewBox="0 0 200 200">
+          <circle class="bg" cx="100" cy="100" r="88"/>
+          <circle class="fg" id="timerArc" cx="100" cy="100" r="88"/>
+        </svg>
+        <div class="timer-text">
+          <div class="timer-display" id="timerDisplay">3:00</div>
+          <div class="timer-label">remaining</div>
+        </div>
+      </div>
+      <div class="timer-controls">
+        <button class="timer-ctrl" onclick="toggleTimer()" id="timerToggle">⏸ Pause</button>
+        <button class="timer-ctrl" onclick="resetTimer()">↻ Reset</button>
+      </div>
+    </div>
+
+    <div class="player-pills" id="discussPlayers"></div>
+
+    <button class="btn btn-d btn-block mt-sm" onclick="goToVoting()">🗳️ Skip to Voting</button>
+  </div>
+
+  <!-- VOTE -->
+  <div class="screen" id="voteScreen">
+    <p class="heading mb-xs text-center">🗳️ Vote</p>
+    <p class="body text-center mb-md">Who is the Imposter?</p>
+    <div class="chip-grid" id="voteChips"></div>
+    <button class="btn btn-d btn-block mt-md" id="voteBtn" onclick="confirmVote()" disabled>Vote to Eliminate</button>
+    <div class="voter-tag" id="voterTag"></div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="screen" id="resultScreen">
+    <p class="heading mb-md text-center">📊 Results</p>
+    <div class="card mb-md" id="resultCard" style="text-align:left"></div>
+    <div id="elimInfo"></div>
+    <button class="btn btn-p btn-block mt-md" id="afterVoteBtn"></button>
+  </div>
+
+  <!-- GAME OVER -->
+  <div class="screen" id="gameOverScreen">
+    <div class="emoji-hero" id="goEmoji"></div>
+    <h2 class="heading" id="goTitle" style="font-size:clamp(1.6rem,6vw,2rem)"></h2>
+    <p class="body mt-xs mb-md" id="goSub"></p>
+    <div class="card text-center mb-md" id="goCard"></div>
+    <button class="btn btn-p btn-block" onclick="resetGame()">Play Again</button>
+    <button class="btn btn-g btn-block mt-sm" onclick="newPlayers()">New Players</button>
+  </div>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const WORDS=[
+  // Food — clues are tangential, not the first thing you'd think of
+  {word:"Pizza",clue:"Italy",cat:"Food"},{word:"Rice",clue:"Paddy",cat:"Food"},
+  {word:"Burger",clue:"Drive-thru",cat:"Food"},{word:"Noodles",clue:"Chopstick",cat:"Food"},
+  {word:"Ice Cream",clue:"Summer",cat:"Food"},{word:"Egg",clue:"Nest",cat:"Food"},
+  {word:"Cake",clue:"Layer",cat:"Food"},{word:"Bread",clue:"Oven",cat:"Food"},
+  {word:"Chocolate",clue:"Valentine",cat:"Food"},{word:"Fries",clue:"Salt",cat:"Food"},
+  {word:"Popcorn",clue:"Interval",cat:"Food"},{word:"Cookie",clue:"Jar",cat:"Food"},
+  {word:"Sandwich",clue:"Lunch",cat:"Food"},{word:"Soup",clue:"Winter",cat:"Food"},
+  {word:"Pancake",clue:"Morning",cat:"Food"},{word:"Donut",clue:"Circle",cat:"Food"},
+  {word:"Cheese",clue:"Holes",cat:"Food"},{word:"Mango",clue:"Season",cat:"Food"},
+  {word:"Milk",clue:"Glass",cat:"Food"},{word:"Apple",clue:"Newton",cat:"Food"},
+  {word:"Banana",clue:"Curve",cat:"Food"},{word:"Tea",clue:"Kettle",cat:"Food"},
+  {word:"Coffee",clue:"Awake",cat:"Food"},{word:"Chips",clue:"Packet",cat:"Food"},
+
+  // Animals — one step removed associations
+  {word:"Dog",clue:"Leash",cat:"Animals"},{word:"Cat",clue:"Yarn",cat:"Animals"},
+  {word:"Elephant",clue:"Memory",cat:"Animals"},{word:"Monkey",clue:"Swing",cat:"Animals"},
+  {word:"Penguin",clue:"March",cat:"Animals"},{word:"Snake",clue:"Grass",cat:"Animals"},
+  {word:"Dolphin",clue:"Whistle",cat:"Animals"},{word:"Parrot",clue:"Shoulder",cat:"Animals"},
+  {word:"Lion",clue:"Throne",cat:"Animals"},{word:"Rabbit",clue:"Hole",cat:"Animals"},
+  {word:"Fish",clue:"Hook",cat:"Animals"},{word:"Butterfly",clue:"Garden",cat:"Animals"},
+  {word:"Chicken",clue:"Morning",cat:"Animals"},{word:"Bear",clue:"Cave",cat:"Animals"},
+  {word:"Horse",clue:"Derby",cat:"Animals"},{word:"Frog",clue:"Prince",cat:"Animals"},
+  {word:"Cow",clue:"Field",cat:"Animals"},{word:"Tiger",clue:"Jungle",cat:"Animals"},
+  {word:"Owl",clue:"Midnight",cat:"Animals"},{word:"Turtle",clue:"Patience",cat:"Animals"},
+
+  // Anime — indirect references, not the obvious trait
+  {word:"Naruto",clue:"Village",cat:"Anime"},{word:"Goku",clue:"Orange",cat:"Anime"},
+  {word:"Pikachu",clue:"Ash",cat:"Anime"},{word:"Luffy",clue:"Treasure",cat:"Anime"},
+  {word:"Doraemon",clue:"Future",cat:"Anime"},{word:"Totoro",clue:"Rain",cat:"Anime"},
+  {word:"Nezuko",clue:"Box",cat:"Anime"},{word:"Sasuke",clue:"Brother",cat:"Anime"},
+  {word:"Saitama",clue:"Grocery",cat:"Anime"},{word:"Levi",clue:"Clean",cat:"Anime"},
+  {word:"Deku",clue:"Notebook",cat:"Anime"},{word:"Zoro",clue:"Nap",cat:"Anime"},
+  {word:"Hinata",clue:"Crow",cat:"Anime"},{word:"Gojo",clue:"Blindfold",cat:"Anime"},
+  {word:"Eren",clue:"Basement",cat:"Anime"},{word:"Vegeta",clue:"Pride",cat:"Anime"},
+
+  // Everyday — not the most obvious connection
+  {word:"Phone",clue:"Pocket",cat:"Everyday"},{word:"Pillow",clue:"Dream",cat:"Everyday"},
+  {word:"Mirror",clue:"Crack",cat:"Everyday"},{word:"Umbrella",clue:"Fold",cat:"Everyday"},
+  {word:"Shoes",clue:"Pair",cat:"Everyday"},{word:"Clock",clue:"Tower",cat:"Everyday"},
+  {word:"Key",clue:"Chain",cat:"Everyday"},{word:"Bottle",clue:"Label",cat:"Everyday"},
+  {word:"Fan",clue:"Ceiling",cat:"Everyday"},{word:"Lamp",clue:"Shade",cat:"Everyday"},
+  {word:"Soap",clue:"Slippery",cat:"Everyday"},{word:"Toothbrush",clue:"Morning",cat:"Everyday"},
+  {word:"Wallet",clue:"Leather",cat:"Everyday"},{word:"Glasses",clue:"Nose",cat:"Everyday"},
+  {word:"Pen",clue:"Cap",cat:"Everyday"},{word:"Chair",clue:"Wheel",cat:"Everyday"},
+  {word:"Towel",clue:"Beach",cat:"Everyday"},{word:"Bag",clue:"Shoulder",cat:"Everyday"},
+  {word:"Candle",clue:"Birthday",cat:"Everyday"},{word:"Comb",clue:"Pocket",cat:"Everyday"},
+
+  // Movies / Shows — not the character's main trait
+  {word:"Avengers",clue:"Tower",cat:"Movies"},{word:"Joker",clue:"Stairs",cat:"Movies"},
+  {word:"Batman",clue:"Orphan",cat:"Movies"},{word:"Spider-Man",clue:"Newspaper",cat:"Movies"},
+  {word:"Thanos",clue:"Farm",cat:"Movies"},{word:"Elsa",clue:"Gloves",cat:"Movies"},
+  {word:"Shrek",clue:"Onion",cat:"Movies"},{word:"Hulk",clue:"Purple",cat:"Movies"},
+  {word:"Iron Man",clue:"Cave",cat:"Movies"},{word:"Simba",clue:"Stars",cat:"Movies"},
+  {word:"Groot",clue:"Pot",cat:"Movies"},{word:"Minions",clue:"Overalls",cat:"Movies"},
+  {word:"Rapunzel",clue:"Frying Pan",cat:"Movies"},{word:"Nemo",clue:"Dentist",cat:"Movies"},
+
+  // Sports — adjacent concept, not the sport itself
+  {word:"Football",clue:"Penalty",cat:"Sports"},{word:"Cricket",clue:"Pitch",cat:"Sports"},
+  {word:"Tennis",clue:"Net",cat:"Sports"},{word:"Swimming",clue:"Goggle",cat:"Sports"},
+  {word:"Running",clue:"Lace",cat:"Sports"},{word:"Boxing",clue:"Corner",cat:"Sports"},
+  {word:"Cycling",clue:"Chain",cat:"Sports"},{word:"Yoga",clue:"Silence",cat:"Sports"},
+  {word:"Gym",clue:"Mirror",cat:"Sports"},{word:"Skateboard",clue:"Knee",cat:"Sports"},
+
+  // Places — indirect, environmental clue
+  {word:"Beach",clue:"Towel",cat:"Places"},{word:"School",clue:"Chalk",cat:"Places"},
+  {word:"Hospital",clue:"White",cat:"Places"},{word:"Park",clue:"Squirrel",cat:"Places"},
+  {word:"Airport",clue:"Passport",cat:"Places"},{word:"Mall",clue:"Crowd",cat:"Places"},
+  {word:"Kitchen",clue:"Smoke",cat:"Places"},{word:"Library",clue:"Whisper",cat:"Places"},
+  {word:"Mountain",clue:"Echo",cat:"Places"},{word:"Temple",clue:"Marble",cat:"Places"},
+  {word:"Cinema",clue:"Dark",cat:"Places"},{word:"Zoo",clue:"Ticket",cat:"Places"},
+
+  // Music — not the instrument itself
+  {word:"Guitar",clue:"Campfire",cat:"Music"},{word:"Drums",clue:"Thunder",cat:"Music"},
+  {word:"Piano",clue:"Bench",cat:"Music"},{word:"Singing",clue:"Shower",cat:"Music"},
+  {word:"Headphones",clue:"Tangle",cat:"Music"},{word:"DJ",clue:"Crowd",cat:"Music"},
+  {word:"Concert",clue:"Ticket",cat:"Music"},{word:"Flute",clue:"Bamboo",cat:"Music"},
+
+  // Space — tangential, not the obvious
+  {word:"Moon",clue:"Tide",cat:"Space"},{word:"Sun",clue:"Shadow",cat:"Space"},
+  {word:"Star",clue:"Wish",cat:"Space"},{word:"Rocket",clue:"Countdown",cat:"Space"},
+  {word:"Alien",clue:"Area 51",cat:"Space"},{word:"Mars",clue:"Red",cat:"Space"},
+
+  // Fantasy — sideways associations
+  {word:"Dragon",clue:"Cave",cat:"Fantasy"},{word:"Ghost",clue:"Attic",cat:"Fantasy"},
+  {word:"Zombie",clue:"Mall",cat:"Fantasy"},{word:"Witch",clue:"Hat",cat:"Fantasy"},
+  {word:"Vampire",clue:"Mirror",cat:"Fantasy"},{word:"Fairy",clue:"Tooth",cat:"Fantasy"},
+  {word:"Mermaid",clue:"Rock",cat:"Fantasy"},{word:"Unicorn",clue:"Rainbow",cat:"Fantasy"},
+
+  // Tech — not the most direct association
+  {word:"WiFi",clue:"Password",cat:"Tech"},{word:"Camera",clue:"Flash",cat:"Tech"},
+  {word:"Google",clue:"Alphabet",cat:"Tech"},{word:"Password",clue:"Forgot",cat:"Tech"},
+  {word:"Laptop",clue:"Sticker",cat:"Tech"},{word:"Selfie",clue:"Angle",cat:"Tech"},
+  {word:"Emoji",clue:"Keyboard",cat:"Tech"},{word:"Battery",clue:"Low",cat:"Tech"},
+  {word:"Charger",clue:"Borrow",cat:"Tech"},{word:"Bluetooth",clue:"Name",cat:"Tech"},
+];
+
+let players=[],impIdx=-1,word=null,turnIdx=0;
+let votes={},voterIdx=0,dead=[],selVote=null;
+let usedWords=new Set(),playerCount=0;
+let timer=null,timeLeft=180,timerPaused=false;
+const TOTAL=180,CIRC=2*Math.PI*88;
+
+function init(){
+  const grid=document.getElementById('countGrid');grid.innerHTML='';
+  for(let i=3;i<=8;i++){
+    const b=document.createElement('button');b.className='count-btn';b.textContent=i;
+    b.onclick=()=>selectCount(i);grid.appendChild(b);
+  }
+  // Set arc
+  const arc=document.getElementById('timerArc');
+  arc.setAttribute('stroke-dasharray',CIRC);
+  arc.setAttribute('stroke-dashoffset','0');
+}
+
+function selectCount(n){
+  playerCount=n;
+  document.querySelectorAll('.count-btn').forEach(b=>b.classList.toggle('active',parseInt(b.textContent)===n));
+  const inp=document.getElementById('playerInputs');inp.innerHTML='';
+  for(let i=0;i<n;i++){
+    const g=document.createElement('div');g.className='input-group';
+    g.innerHTML=`<div class="input-num">${i+1}</div><input class="input" type="text" placeholder="Player ${i+1}" maxlength="12">`;
+    inp.appendChild(g);
+  }
+  document.getElementById('nameCard').style.display='block';
+  document.getElementById('startBtn').style.display='block';
+  setTimeout(()=>inp.querySelector('input')?.focus(),100);
+}
+
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));const s=document.getElementById(id);void s.offsetWidth;s.classList.add('active')}
+function toast(msg,dur=2200){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),dur)}
+function getActive(){return players.map((p,i)=>({name:p,idx:i})).filter(p=>!dead.includes(p.idx))}
+
+function pickWord(){
+  let pool=WORDS.filter(w=>!usedWords.has(w.word));
+  if(!pool.length){usedWords.clear();pool=WORDS}
+  const w=pool[Math.floor(Math.random()*pool.length)];
+  usedWords.add(w.word);return w;
+}
+
+function startGame(){
+  if(!playerCount){toast('Pick number of players!');return}
+  const inputs=document.querySelectorAll('#playerInputs input');
+  players=[];
+  inputs.forEach((inp,i)=>players.push(inp.value.trim()||`Player ${i+1}`));
+  word=pickWord();
+  impIdx=Math.floor(Math.random()*players.length);
+  turnIdx=0;votes={};voterIdx=0;dead=[];selVote=null;
+  showPass();
+}
+
+function showPass(){
+  while(dead.includes(turnIdx)&&turnIdx<players.length) turnIdx++;
+  if(turnIdx>=players.length){startDiscuss();return}
+  document.getElementById('passName').textContent=players[turnIdx];
+  show('passScreen');
+}
+
+function showReveal(){
+  document.getElementById('revealName').textContent=players[turnIdx];
+  const a=document.getElementById('revealArea');
+  a.innerHTML=`<button class="reveal-orb" onclick="revealRole()"><span class="oi">👁️</span>TAP</button><p class="caption mt-md">Tap to see your role</p>`;
+  show('revealScreen');
+}
+
+function revealRole(){
+  const isImp=turnIdx===impIdx,a=document.getElementById('revealArea');
+  if(isImp){
+    a.innerHTML=`
+      <div class="card card-imp" style="animation:sIn 400ms var(--ease) both,cg 3s ease-in-out infinite">
+        <div class="text-center">
+          <span class="badge badge-d mb-sm">🔪 Imposter</span>
+          <p class="body mt-sm mb-xs">You don't know the word!</p>
+          <div class="badge-cat mt-sm mb-xs">${word.cat}</div>
+          <p style="font-family:var(--f1);font-size:1.5rem;font-weight:700;color:var(--danger);margin:10px 0">"${word.clue}"</p>
+          <p class="caption" style="color:var(--danger)">Bluff your way through!</p>
+        </div>
+      </div>
+      <button class="btn btn-g btn-block mt-md" onclick="afterReveal()">Got it 🤫</button>`;
+  } else {
+    a.innerHTML=`
+      <div class="card card-civ" style="animation:sIn 400ms var(--ease) both">
+        <div class="text-center">
+          <span class="badge badge-s mb-sm">✅ Civilian</span>
+          <p class="body mt-sm">The secret word is</p>
+          <p class="secret-word" style="color:var(--ok)">${word.word}</p>
+          <div class="badge-cat mt-xs">${word.cat}</div>
+          <p class="caption mt-md" style="color:var(--ok)">Find the Imposter — be subtle!</p>
+        </div>
+      </div>
+      <button class="btn btn-g btn-block mt-md" onclick="afterReveal()">Got it 🤫</button>`;
+  }
+}
+
+function afterReveal(){turnIdx++;showPass()}
+
+/* ===== DISCUSS (free talk + timer) ===== */
+function startDiscuss(){
+  // Show all active player pills
+  const pills=document.getElementById('discussPlayers');pills.innerHTML='';
+  getActive().forEach(p=>{
+    const d=document.createElement('div');d.className='pill';d.textContent=p.name;
+    pills.appendChild(d);
+  });
+  beginTimer();
+  show('discussScreen');
+}
+
+function beginTimer(){
+  stopTimer();timeLeft=TOTAL;timerPaused=false;
+  document.getElementById('timerToggle').textContent='⏸ Pause';
+  updateTimerUI();
+  timer=setInterval(()=>{
+    if(timerPaused) return;
+    timeLeft--;
+    if(timeLeft<=0){timeLeft=0;stopTimer();toast("⏰ Time's up!");setTimeout(()=>goToVoting(),1200)}
+    updateTimerUI();
+  },1000);
+}
+
+function stopTimer(){if(timer){clearInterval(timer);timer=null}}
+
+function toggleTimer(){
+  timerPaused=!timerPaused;
+  document.getElementById('timerToggle').textContent=timerPaused?'▶ Resume':'⏸ Pause';
+}
+
+function resetTimer(){
+  timeLeft=TOTAL;timerPaused=false;
+  document.getElementById('timerToggle').textContent='⏸ Pause';
+  updateTimerUI();
+  if(!timer) beginTimer();
+}
+
+function updateTimerUI(){
+  const m=Math.floor(timeLeft/60),s=timeLeft%60;
+  const d=document.getElementById('timerDisplay');
+  const arc=document.getElementById('timerArc');
+  d.textContent=`${m}:${s.toString().padStart(2,'0')}`;
+
+  // Ring progress
+  const pct=timeLeft/TOTAL;
+  arc.setAttribute('stroke-dashoffset',CIRC*(1-pct));
+
+  // Color states
+  d.className='timer-display';arc.className='fg';
+  if(timeLeft<=30){d.classList.add('danger');arc.classList.add('danger')}
+  else if(timeLeft<=60){d.classList.add('warn');arc.classList.add('warn')}
+}
+
+function goToVoting(){
+  stopTimer();
+  voterIdx=0;votes={};selVote=null;
+  while(dead.includes(voterIdx)&&voterIdx<players.length) voterIdx++;
+  showVoterUI();
+}
+
+/* ===== VOTING ===== */
+function showVoterUI(){
+  if(voterIdx>=players.length){showResults();return}
+  const ap=getActive();
+  const chips=document.getElementById('voteChips');chips.innerHTML='';selVote=null;
+  document.getElementById('voteBtn').disabled=true;
+  ap.forEach(p=>{
+    if(p.idx===voterIdx) return;
+    const c=document.createElement('div');c.className='chip';c.textContent=p.name;
+    c.onclick=()=>{chips.querySelectorAll('.chip').forEach(x=>x.classList.remove('sel'));c.classList.add('sel');selVote=p.idx;document.getElementById('voteBtn').disabled=false};
+    chips.appendChild(c);
+  });
+  document.getElementById('voterTag').textContent=`${players[voterIdx]}'s turn to vote`;
+  show('voteScreen');
+}
+
+function confirmVote(){
+  if(selVote===null) return;
+  votes[voterIdx]=selVote;voterIdx++;
+  while(dead.includes(voterIdx)&&voterIdx<players.length) voterIdx++;
+  selVote=null;showVoterUI();
+}
+
+function showResults(){
+  const tally={};Object.values(votes).forEach(v=>tally[v]=(tally[v]||0)+1);
+  const ap=getActive().sort((a,b)=>(tally[b.idx]||0)-(tally[a.idx]||0));
+  const card=document.getElementById('resultCard');card.innerHTML='';
+  ap.forEach(p=>{const r=document.createElement('div');r.className='result-row';r.innerHTML=`<span class="result-name">${p.name}</span><span class="result-votes">${tally[p.idx]||0} votes</span>`;card.appendChild(r)});
+
+  const maxV=Math.max(...Object.values(tally),0);
+  const top=ap.filter(p=>(tally[p.idx]||0)===maxV&&maxV>0);
+  const info=document.getElementById('elimInfo');
+  const btn=document.getElementById('afterVoteBtn');
+
+  if(top.length===1){
+    const e=top[0],wasImp=e.idx===impIdx;dead.push(e.idx);
+    info.innerHTML=`<div class="card ${wasImp?'card-imp':'card-civ'}" style="padding:18px;text-align:center"><p class="heading-sm">${e.name} eliminated!</p><p class="body mt-xs">${wasImp?'They were the Imposter! 🎉':'They were a Civilian... 😬'}</p></div>`;
+    if(wasImp){
+      btn.textContent='🎉 Civilians Win!';btn.className='btn btn-s btn-block mt-md';btn.onclick=()=>endGame(true);
+    } else if(getActive().length<=2){
+      btn.textContent='See Results';btn.className='btn btn-d btn-block mt-md';btn.onclick=()=>endGame(false);
+    } else {
+      btn.textContent='Next Round →';btn.className='btn btn-p btn-block mt-md';btn.onclick=()=>nextRound();
+    }
+  } else {
+    info.innerHTML=`<div class="card" style="padding:18px;text-align:center"><p class="heading-sm">Tie! No one eliminated.</p></div>`;
+    btn.textContent='Next Round →';btn.className='btn btn-p btn-block mt-md';btn.onclick=()=>nextRound();
+  }
+  show('resultScreen');
+}
+
+function nextRound(){
+  turnIdx=0;
+  // Skip role reveal, go straight to discuss
+  startDiscuss();
+}
+
+function endGame(civWin){
+  stopTimer();
+  document.getElementById('goEmoji').textContent=civWin?'🎉':'🔪';
+  const t=document.getElementById('goTitle');
+  t.textContent=civWin?'Civilians Win!':'Imposter Wins!';
+  t.style.color=civWin?'var(--ok)':'var(--danger)';
+  document.getElementById('goSub').textContent=civWin?'The Imposter has been caught!':'The Imposter fooled everyone!';
+  document.getElementById('goCard').innerHTML=`
+    <p class="cat-label">${word.cat}</p><p class="body">The word was</p>
+    <p class="secret-word" style="color:var(--a2)">${word.word}</p>
+    <p class="body mt-md">The Imposter was</p>
+    <p style="font-family:var(--f1);font-size:1.3rem;font-weight:700;color:var(--danger);margin-top:5px">${players[impIdx]} 🔪</p>
+    <p class="caption mt-sm">Clue was: "${word.clue}"</p>`;
+  show('gameOverScreen');
+}
+
+function resetGame(){
+  word=pickWord();impIdx=Math.floor(Math.random()*players.length);
+  turnIdx=0;votes={};voterIdx=0;dead=[];selVote=null;
+  showPass();
+}
+function newPlayers(){stopTimer();show('setupScreen')}
+
+init();
+</script>
+</body>
+</html>
