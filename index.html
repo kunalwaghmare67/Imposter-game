@@ -581,7 +581,7 @@ function endGame(civWin){
   t.style.color=civWin?'var(--ok)':'var(--danger)';
   document.getElementById('goSub').textContent=civWin?'The Imposter has been caught!':'The Imposter fooled everyone!';
   document.getElementById('goCard').innerHTML=`
-    <p class="cat-label">${word.cat}</p><p class="body">The word was</p>
+    <p class="body">The word was</p>
     <p class="secret-word" style="color:var(--a2)">${word.word}</p>
     <p class="body mt-md">The Imposter was</p>
     <p style="font-family:var(--f1);font-size:1.3rem;font-weight:700;color:var(--danger);margin-top:5px">${players[impIdx]} 🔪</p>
